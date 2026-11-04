@@ -140,23 +140,6 @@ void handle_write(char* cursor) {
   send_ok();
 }
 
-void handle_write_zbal(char* cursor) {
-  uint8_t values[7];
-  for (uint8_t index = 0; index < 7; ++index) {
-    long value = 0;
-    if (!parse_long(cursor, value) || value < 0 || value > 0xFF) {
-      send_error();
-      return;
-    }
-    values[index] = static_cast<uint8_t>(value);
-  }
-
-  for (uint8_t index = 0; index < 7; ++index) {
-    spi_write_byte_to_address(static_cast<uint8_t>(index + 1), values[index]);
-  }
-  send_ok();
-}
-
 void handle_test() {
   for (uint8_t address = ADDR_START; address <= ADDR_END; ++address) {
     const uint8_t patterns[3] = {0x00, 0xFF, static_cast<uint8_t>((address * 37U) & 0xFFU)};
@@ -227,9 +210,6 @@ void dispatch_command(char* line) {
       break;
     case 'w':
       handle_write(cursor);
-      break;
-    case 'z':
-      handle_write_zbal(cursor);
       break;
     default:
       send_error();
