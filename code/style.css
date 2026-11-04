@@ -1,0 +1,31 @@
+<style>
+    p{
+            font-size:          16pt;
+            text-align:         justify;
+    }
+    ol, ul{
+            font-size:          16pt;
+            text-align:         justify;
+    }
+    figure{
+            text-align:         center;
+    }
+    .abstract{
+            font-size:          12pt;
+            font-style:         italic;
+            text-align:         justify;
+            background-color:   lightgray;
+    }
+    .warning{
+        font-weight: bold;
+        border-style: solid;
+        padding: 10px;
+        background-color: yellow
+    }
+    .regname{
+        font-family: monospace;
+        font-size: 11pt;
+        background-color: #f0f0f0;
+        padding: 2px 5px;
+    }
+</style>
