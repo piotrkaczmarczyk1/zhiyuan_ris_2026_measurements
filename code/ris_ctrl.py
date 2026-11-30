@@ -4,6 +4,7 @@
 # Copyright: Pingda Guan, Dennis Andrade-Miceli, Piotr Kaczmarczyk
 #            School of Electrical and Electronic Engineering
 
+import random
 import re
 import time
 
@@ -14,6 +15,8 @@ from serial.tools import list_ports
 REGISTER_BANK = 1
 REGISTER_CONTROL = 2
 REGISTER_ADDRESSES = (REGISTER_BANK, REGISTER_CONTROL)
+SPI_REGISTER_START = 1
+SPI_REGISTER_STOP = 32
 
 # Bank positions are numbered 9 through 1 in the chip mapping.
 # Each pair is (bank bit index, register 1 bit index).
@@ -116,19 +119,86 @@ class RIS:
         """Write one byte to RIS register 1 or 2."""
         self._validate_register(address)
         self._validate_byte(value)
-        response = self._command(f'w {address} {value}', timeout=0.4)
-        if response != 'OK':
-            raise RuntimeError(f'Unexpected write response: {response!r}')
+        self._write_spi_register(address, value)
         return True
 
     def read_reg(self, address):
         """Read one byte from RIS register 1 or 2."""
         self._validate_register(address)
+        return self._read_spi_register(address)
+
+    def write_and_verify(self, address, value):
+        """Write one byte to SPI register and verify it by reading it back."""
+        self.write_reg(address, value)
+        readback = self.read_reg(address)
+        if readback != value:
+            raise RuntimeError(
+                f'Register {address} readback mismatch: '
+                f'wrote 0x{value:02X}, read 0x{readback:02X}.'
+            )
+        return True
+
+    def _read_spi_register(self, address):
         response = self._command(f'r {address}', timeout=0.4)
         match = re.fullmatch(r'VAL\s+([0-9A-Fa-f]{2})', response)
         if match is None:
-            raise RuntimeError(f'Unexpected read response: {response!r}')
+            raise RuntimeError(
+                f'Unexpected read response for SPI register {address}: {response!r}'
+            )
         return int(match.group(1), 16)
+
+    def _write_spi_register(self, address, value):
+        response = self._command(f'w {address} {value}', timeout=0.4)
+        if response != 'OK':
+            raise RuntimeError(
+                f'Unexpected write response for SPI register {address}: {response!r}'
+            )
+
+    def test_spi_registers(self, start=SPI_REGISTER_START, stop=SPI_REGISTER_STOP):
+        """Test SPI register read/write using zero, one, 0x55, 0xAA, and random patterns.
+
+        WARNING: THIS TEST CAN SET UNDEFINED CHIP STATES. USE IT CONSCIOUSLY,
+        FOR EXAMPLE ONLY WHEN THE ANALOG SECTION IS UNPOWERED.
+
+        The stop address is inclusive. Original register values are restored
+        after the test, including when a pattern check fails.
+        """
+        if type(start) is not int or type(stop) is not int:
+            raise ValueError('Register start and stop must be integers.')
+        if not SPI_REGISTER_START <= start <= stop <= SPI_REGISTER_STOP:
+            raise ValueError(
+                f'Register range must be within '
+                f'{SPI_REGISTER_START}..{SPI_REGISTER_STOP}, with start <= stop.'
+            )
+
+        original_values = {
+            address: self._read_spi_register(address)
+            for address in range(start, stop + 1)
+        }
+        fixed_patterns = (0x00, 0xFF, 0x55, 0xAA)
+
+        try:
+            for address in range(start, stop + 1):
+                patterns = (*fixed_patterns, random.randrange(0x100))
+                for expected in patterns:
+                    self._write_spi_register(address, expected)
+                    actual = self._read_spi_register(address)
+                    if actual != expected:
+                        raise RuntimeError(
+                            f'SPI register {address} readback mismatch: '
+                            f'wrote 0x{expected:02X}, read 0x{actual:02X}.'
+                        )
+        finally:
+            for address, value in original_values.items():
+                self._write_spi_register(address, value)
+                actual = self._read_spi_register(address)
+                if actual != value:
+                    raise RuntimeError(
+                        f'Failed to restore SPI register {address}: '
+                        f'wrote 0x{value:02X}, read 0x{actual:02X}.'
+                    )
+
+        return True
 
     @staticmethod
     def _validate_bank_value(bank_value):
