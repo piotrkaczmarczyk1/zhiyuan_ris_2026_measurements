@@ -50,11 +50,11 @@ void print_hex_byte(uint8_t value) {
 }
 
 void sig_pulse(uint8_t pin, int duration_us) {
-  digitalWrite(pin, LOW);
-  delayMicroseconds(duration_us);
   digitalWrite(pin, HIGH);
   delayMicroseconds(duration_us);
   digitalWrite(pin, LOW);
+  delayMicroseconds(duration_us);
+  digitalWrite(pin, HIGH);
 }
 
 void spi_write_byte_to_address(uint8_t address, uint8_t value) {
@@ -223,7 +223,7 @@ void setup() {
   pinMode(SLAVE_SELECT_PIN, OUTPUT);
   digitalWrite(SLAVE_SELECT_PIN, HIGH);
   pinMode(SPI_RST_PIN, OUTPUT);
-  digitalWrite(SPI_RST_PIN, LOW);
+  digitalWrite(SPI_RST_PIN, HIGH);
 
   SPI.begin();
   Serial.begin(SERIAL_BAUD);
