@@ -1,7 +1,7 @@
 # ris_ctrl.py
 # RIS control via Teensy serial interface.
 #
-# Copyright: Pingda Guan, Dennis Andrade-Miceli, Piotr Kaczmarczyk
+# Copyright: Piotr Kaczmarczyk, Pingda Guan, Dennis Andrade-Miceli
 #            School of Electrical and Electronic Engineering
 
 import random
@@ -53,7 +53,7 @@ def _pack_bank(bank_value):
 
 
 def _default_register_values():
-    """Compute default register 1 and 2 values from the default bank and switch."""
+    """Compute default SPI registers values."""
     reg1_value, reg2_bank_value = _pack_bank(DEFAULT_BANK)
     return reg1_value, reg2_bank_value | DEFAULT_CROSS_SWITCH
 
@@ -116,14 +116,14 @@ class RIS:
             raise ValueError('Register value must be an integer in the range 0..255.')
 
     def write_reg(self, address, value):
-        """Write one byte to RIS register 1 or 2."""
+        """Write one byte to SPI register."""
         self._validate_register(address)
         self._validate_byte(value)
         self._write_spi_register(address, value)
         return True
 
     def read_reg(self, address):
-        """Read one byte from RIS register 1 or 2."""
+        """Read one byte from SPI register."""
         self._validate_register(address)
         return self._read_spi_register(address)
 
@@ -247,7 +247,7 @@ class RIS:
             )
 
     def reset(self):
-        """Write zero to both RIS registers."""
+        """Write zero to both SPI registers."""
         self.write_reg(REGISTER_BANK, 0)
         self.write_reg(REGISTER_CONTROL, 0)
 
